@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khởi động: Chương Điện Học - KHTN 9</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .word-row {
+            display: flex;
+            align-items: center;
+            position: relative;
+            margin-bottom: 5px; 
+            padding: 3px 0;
+            transition: all 0.2s ease;
+            border-radius: 12px;
+        }
+        .label-container {
+            position: absolute;
+            left: 10px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .question-label {
+            width: 70px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            color: white;
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .cells-container {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            gap: 5px;
+            padding-left: 100px;
+            padding-right: 15px;
+        }
+        .cell {
+            width: 40px;
+            height: 40px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.15rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            background: white;
+            transition: all 0.15s ease;
+        }
+        .word-row.active {
+            background-color: rgba(233, 213, 255, 0.4);
+        }
+        .word-row.active .cell {
+            background-color: #f5f3ff;
+            border-color: #a78bfa;
+        }
+        .cell:focus {
+            outline: none;
+            border-color: #8b5cf6;
+            background: #ffffff !important;
+            transform: scale(1.1);
+            z-index: 20;
+        }
+        .cell.correct {
+            background-color: #22c55e !important;
+            border-color: #16a34a !important;
+            color: white !important;
+        }
+        .cell.wrong {
+            background-color: #ef4444 !important;
+            border-color: #b91c1c !important;
+            color: white !important;
+            cursor: not-allowed;
+        }
+        .cell.special-found {
+            background-color: #fbbf24 !important;
+            border-color: #d97706 !important;
+            color: #78350f !important;
+            box-shadow: 0 0 10px rgba(251, 191, 36, 0.6);
+        }
+        .sidebar-frame {
+            background: white;
+            border-radius: 1.25rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border: 2px solid #e0f2fe;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+        }
+        .clue-frame {
+            background: linear-gradient(180deg, #22d3ee 0%, #0891b2 100%);
+            color: white;
+        }
+        .special-frame {
+            background: linear-gradient(180deg, #fef9c3 0%, #fef08a 100%);
+            border: 2px solid #facc15;
+            transition: all 0.5s;
+        }
+        .special-frame.ready-to-unlock {
+            box-shadow: 0 0 20px #f59e0b;
+            animation: pulse-border 2s infinite;
+        }
+        @keyframes pulse-border {
+            0% { border-color: #facc15; }
+            50% { border-color: #ea580c; }
+            100% { border-color: #facc15; }
+        }
+        .key-slot {
+            display: inline-flex;
+            width: 36px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.5);
+            color: #854d0e;
+            border: 2px dashed #eab308;
+            border-radius: 8px;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.1rem;
+            margin: 2px;
+            transition: all 0.4s ease;
+        }
+        .key-slot.filled {
+            background: white;
+            border-style: solid;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transform: scale(1.05);
+        }
+
+        /* Thử thách kéo thả */
+        .tile {
+            width: 48px;
+            height: 48px;
+            background: white;
+            border: 3px solid #f59e0b;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.5rem;
+            cursor: grab;
+            user-select: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        .tile:active { cursor: grabbing; transform: scale(0.95); }
+        .tile.dragging { opacity: 0.5; border-style: dashed; }
+        .tile.used { display: none; }
+
+        .drop-zone {
+            width: 48px;
+            height: 48px;
+            border: 3px dashed #cbd5e1;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.5rem;
+            transition: all 0.2s;
+        }
+        .drop-zone.over { border-color: #f59e0b; background: #fffbeb; }
+        .drop-zone.filled { border-style: solid; border-color: #f59e0b; background: white; cursor: pointer; }
+
+        #game-toast {
+            position: fixed;
+            top: 20%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.5);
+            padding: 1rem 2.5rem;
+            border-radius: 1rem;
+            color: white;
+            font-weight: 800;
+            font-size: 1.5rem;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            pointer-events: none;
+        }
+        #game-toast.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .toast-success { background: #22c55e; border: 3px solid #16a34a; }
+        .toast-error { background: #ef4444; border: 3px solid #b91c1c; }
+    </style>
+</head>
+<body class="p-2 md:p-4">
+
+    <div id="game-toast">Chính xác! ✨</div>
+
+    <!-- Top Bar -->
+    <div class="relative flex items-center max-w-[1500px] mx-auto w-full mb-3 px-4 min-h-[50px]">
+        <button onclick="toggleHelp()" class="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-md hover:bg-cyan-50 transition-all font-bold text-cyan-900 text-sm z-20">
+            <span class="w-6 h-6 rounded-full bg-cyan-600 text-white flex items-center justify-center font-serif italic text-xs">i</span>
+            HƯỚNG DẪN
+        </button>
+
+        <h1 class="absolute left-1/2 -translate-x-1/2 text-xl md:text-3xl font-black text-cyan-900 uppercase tracking-tighter flex items-center gap-2 whitespace-nowrap text-center">
+            ⚡ TRÒ CHƠI Ô CHỮ ⚡
+        </h1>
+    </div>
+
+    <div class="flex flex-1 gap-4 overflow-hidden w-full max-w-[1500px] mx-auto">
+        <main class="w-3/4 bg-white/90 backdrop-blur-md rounded-[2.5rem] shadow-xl p-4 flex flex-col overflow-hidden border border-white">
+            <div id="game-rows" class="flex-1 flex flex-col justify-center"></div>
+            
+            <div class="mt-4 flex justify-center gap-6 shrink-0 border-t pt-4">
+                <button onclick="checkCurrentRow()" class="bg-cyan-600 hover:bg-cyan-700 text-white px-12 py-3 rounded-2xl font-bold shadow-lg transition-all active:scale-95 text-sm uppercase tracking-widest flex items-center gap-2">
+                    <span>🔍</span> KIỂM TRA
+                </button>
+                <button onclick="confirmReset()" class="bg-gray-100 hover:bg-gray-200 text-gray-500 px-8 py-3 rounded-2xl font-bold transition-all text-xs uppercase">
+                    CHƠI LẠI
+                </button>
+            </div>
+        </main>
+
+        <aside class="w-1/4 flex flex-col gap-4">
+            <div id="clue-frame" class="sidebar-frame clue-frame flex-1">
+                <div id="clue-welcome-view" class="space-y-2 text-center">
+                    <div class="text-4xl">💡</div>
+                    <h3 class="text-cyan-100 font-bold text-[0.6rem] uppercase tracking-widest">Nội dung câu hỏi</h3>
+                    <p class="text-sm font-medium italic">Chọn "Câu X" để bắt đầu!</p>
+                </div>
+                <div id="clue-active-view" class="hidden space-y-3 text-left">
+                    <div class="inline-block px-3 py-1 rounded-lg bg-white/20 border border-white/30 text-white font-bold text-[0.7rem] uppercase" id="clue-tag">Câu 1</div>
+                    <h2 class="text-lg font-bold text-white leading-tight" id="clue-text">...</h2>
+                </div>
+            </div>
+
+            <div id="special-frame" class="sidebar-frame special-frame h-[45%]">
+                <h3 class="text-yellow-800 font-bold text-[0.7rem] uppercase tracking-widest mb-4 italic">Ngân hàng Mật mã</h3>
+                <div class="flex flex-wrap justify-center content-start gap-1 mb-4" id="cipher-bank">
+                    <div class="key-slot" id="cipher-0">?</div>
+                    <div class="key-slot" id="cipher-1">?</div>
+                    <div class="key-slot" id="cipher-2">?</div>
+                    <div class="key-slot" id="cipher-3">?</div>
+                    <div class="key-slot" id="cipher-4">?</div>
+                    <div class="key-slot" id="cipher-5">?</div>
+                    <div class="key-slot" id="cipher-6">?</div>
+                    <div class="key-slot" id="cipher-7">?</div>
+                    <div class="key-slot" id="cipher-8">?</div>
+                    <div class="key-slot" id="cipher-9">?</div>
+                </div>
+
+                <button id="unlock-btn" onclick="showFinalChallenge()" class="hidden bg-orange-600 hover:bg-orange-700 text-white font-bold py-2 px-4 rounded-xl shadow-lg transition-all animate-bounce text-xs">
+                    🔓 GIẢI MẬT MÃ
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border-2 border-cyan-200">
+            <h2 class="text-2xl font-bold text-cyan-900 mb-4 border-b pb-2">📖 Hướng dẫn chơi</h2>
+            <ul class="space-y-3 text-gray-700 text-sm">
+                <li>1. Chọn bất kỳ <strong>Câu X</strong> nào để đọc gợi ý.</li>
+                <li>2. Điền đáp án vào các ô trống bằng bàn phím.</li>
+                <li>3. Nhấn nút <strong>KIỂM TRA</strong> để xác nhận đáp án của hàng đang chọn.</li>
+                <li>4. Nếu <strong>ĐÚNG</strong>: Chữ chuyển xanh và bạn nhận được ký tự mật mã.</li>
+                <li>5. Nếu <strong>SAI</strong>: Ô chữ chuyển <strong>màu đỏ</strong> và bị <strong>khóa hoàn toàn</strong>.</li>
+                <li>6. <strong>Mật mã cuối cùng</strong>: Thu thập đủ ký tự, nhấn <strong>"GIẢI MẬT MÃ"</strong> rồi <strong>kéo các mảnh ghép</strong> vào đúng ô đáp án!</li>
+            </ul>
+            <button onclick="toggleHelp()" class="w-full mt-6 bg-cyan-600 text-white font-bold py-3 rounded-xl shadow-md">Đã hiểu!</button>
+        </div>
+    </div>
+
+    <!-- Final Challenge Modal -->
+    <div id="final-modal" class="fixed inset-0 bg-black/80 hidden flex items-center justify-center z-50 p-4 backdrop-blur-md">
+        <div class="bg-white rounded-[3rem] p-10 max-w-3xl w-full text-center shadow-2xl border-t-[10px] border-yellow-400 relative">
+            <button onclick="document.getElementById('final-modal').classList.add('hidden')" class="absolute top-6 right-8 text-gray-400 hover:text-gray-600 text-2xl">✕</button>
+            <div class="text-6xl mb-4">🔓</div>
+            <h2 class="text-3xl font-black text-cyan-900 mb-2 uppercase tracking-tighter">THỬ THÁCH CUỐI CÙNG</h2>
+            <p class="text-gray-600 mb-6 font-semibold italic text-sm">Hãy kéo các kí tự đã tìm được vào ô trống tương ứng:</p>
+            
+            <div id="tile-bank" class="flex flex-wrap justify-center gap-3 mb-10 min-h-[60px] p-4 bg-gray-50 rounded-2xl border border-dashed border-gray-300"></div>
+
+            <p class="text-blue-600 font-bold mb-4 uppercase text-sm">Mật mã bài học (DIEN TRO - OHM):</p>
+            
+            <div id="final-drop-container" class="flex flex-wrap justify-center gap-2 mb-8">
+                <div class="drop-zone" data-idx="0"></div>
+                <div class="drop-zone" data-idx="1"></div>
+                <div class="drop-zone" data-idx="2"></div>
+                <div class="drop-zone" data-idx="3"></div>
+                <span class="w-4"></span>
+                <div class="drop-zone" data-idx="4"></div>
+                <div class="drop-zone" data-idx="5"></div>
+                <div class="drop-zone" data-idx="6"></div>
+                <span class="text-3xl font-bold self-center px-2">-</span>
+                <div class="drop-zone" data-idx="7"></div>
+                <div class="drop-zone" data-idx="8"></div>
+                <div class="drop-zone" data-idx="9"></div>
+            </div>
+
+            <button onclick="validateFinalKeyword()" class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-4 px-12 rounded-2xl shadow-xl transition-all text-xl uppercase tracking-widest">
+                XÁC NHẬN MẬT MÃ
+            </button>
+            <p id="final-error" class="text-red-500 mt-4 font-bold hidden">Mật mã chưa chính xác, hãy kiểm tra lại các vị trí!</p>
+        </div>
+    </div>
+
+    <!-- Win Modal -->
+    <div id="win-modal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-[60] p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-[2.5rem] p-10 max-w-sm w-full text-center shadow-2xl border-b-[10px] border-green-500">
+            <div class="text-7xl mb-4">🏆</div>
+            <h2 class="text-3xl font-black text-green-600 mb-2 uppercase tracking-tighter">XUẤT SẮC!</h2>
+            <p class="text-gray-600 mb-8 text-lg font-medium">Bạn đã giải mã thành công chủ đề bài học!</p>
+            <button onclick="resetGame()" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-2xl shadow-xl transition-all">
+                CHƠI LẠI
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(freq, type, duration, volume = 0.1) {
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                oscillator.type = type;
+                oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(volume, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + duration);
+            } catch(e) {}
+        }
+        function playCorrectSound() { playSound(523.25, 'sine', 0.1); setTimeout(() => playSound(659.25, 'sine', 0.1), 100); setTimeout(() => playSound(783.99, 'sine', 0.2), 200); }
+        function playWrongSound() { playSound(220, 'sawtooth', 0.3, 0.05); playSound(110, 'sawtooth', 0.5, 0.05); }
+        function playCollectSound() { playSound(880, 'square', 0.05, 0.05); }
+        function playWinSound() { [523, 659, 783, 1046].forEach((f, i) => setTimeout(() => playSound(f, 'triangle', 0.5, 0.1), i * 150)); }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('game-toast');
+            toast.innerText = message;
+            toast.className = `show toast-${type}`;
+            setTimeout(() => toast.classList.remove('show'), 1500);
+        }
+
+        const gameData = [
+            { id: 1, answer: 'DONGDIEN', color: '#f43f5e', clue: '.......... là dòng chuyển dời có hướng của các hạt mang điện.', specials: [{idx: 4, char: 'D'}, {idx: 7, char: 'N'}] },
+            { id: 2, answer: 'HIEUDIENTHE', color: '#3b82f6', clue: 'Trên một pin con thỏ có ghi: 3V - 0,5W. Vậy 3V là giá trị của ....................', specials: [{idx: 1, char: 'I'}, {idx: 8, char: 'T'}] },
+            { id: 3, answer: 'BIENTRO', color: '#10b981', clue: 'Thiết bị dùng để thay đổi trị số điện trở trong mạch.', specials: [{idx: 5, char: 'R'}, {idx: 6, char: 'O'}] },
+            { id: 4, answer: 'TACDUNGNHIET', color: '#f59e0b', clue: 'Nồi cơm điện là ứng dụng dựa trên ........................... của dòng điện.', specials: [{idx: 8, char: 'H'}] }, // Đã xóa chữ A
+            { id: 5, answer: 'BONGDEN', color: '#8b5cf6', clue: 'Khi một người xuất hiện làm kì đà cản mũi của 1 cặp đôi, người ta gọi là gì?', specials: [{idx: 1, char: 'O'}] },
+            { id: 6, answer: 'AMPEKE', color: '#ec4899', clue: 'Dụng cụ dùng để đo cường độ dòng điện.', specials: [{idx: 1, char: 'M'}, {idx: 3, char: 'E'}] }, 
+            { id: 7, answer: 'VONKE', color: '#06b6d4', clue: 'Đây là một dụng cụ mắc song song với các thiết bị điện, dùng để đo hiệu điện thế?', specials: [] }
+        ];
+
+        const targetKeyword = "DIENTROOHM"; 
+        let userAnswers, solvedRows, failedRows, activeRowIdx, collectedLetters;
+
+        function resetState() {
+            userAnswers = gameData.map(d => Array(d.answer.length).fill(''));
+            solvedRows = new Set();
+            failedRows = new Set();
+            activeRowIdx = -1;
+            collectedLetters = [];
+        }
+
+        function initGame() {
+            const container = document.getElementById('game-rows');
+            container.innerHTML = '';
+            gameData.forEach((item, rowIndex) => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'word-row';
+                rowDiv.id = `row-${rowIndex}`;
+
+                const labelContainer = document.createElement('div');
+                labelContainer.className = 'label-container';
+                const label = document.createElement('div');
+                label.className = 'question-label';
+                label.innerText = `Câu ${item.id}`;
+                label.style.backgroundColor = item.color;
+                label.onclick = () => focusRow(rowIndex);
+                
+                labelContainer.appendChild(label);
+                rowDiv.appendChild(labelContainer);
+
+                const cellsDiv = document.createElement('div');
+                cellsDiv.className = 'cells-container';
+
+                item.answer.split('').forEach((char, charIndex) => {
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.maxLength = 1;
+                    input.className = 'cell';
+                    input.dataset.row = rowIndex;
+                    input.dataset.char = charIndex;
+                    input.oninput = (e) => handleInput(e, rowIndex, charIndex);
+                    input.onkeydown = (e) => handleKeyDown(e, rowIndex, charIndex);
+                    input.onfocus = () => {
+                        activeRowIdx = rowIndex;
+                        showClue(rowIndex);
+                        if (audioCtx.state === 'suspended') audioCtx.resume();
+                    };
+                    cellsDiv.appendChild(input);
+                });
+
+                rowDiv.appendChild(cellsDiv);
+                container.appendChild(rowDiv);
+            });
+        }
+
+        function handleInput(e, r, c) {
+            if (failedRows.has(r) || solvedRows.has(r)) return;
+            const val = e.target.value.toUpperCase();
+            userAnswers[r][c] = val;
+            if (val && c < gameData[r].answer.length - 1) {
+                const next = document.querySelector(`input[data-row="${r}"][data-char="${c + 1}"]`);
+                if (next) next.focus();
+            }
+        }
+
+        function handleKeyDown(e, r, c) {
+            if (failedRows.has(r) || solvedRows.has(r)) return;
+            if (e.key === 'Backspace' && !e.target.value && c > 0) {
+                const prev = document.querySelector(`input[data-row="${r}"][data-char="${c - 1}"]`);
+                if (prev) prev.focus();
+            }
+        }
+
+        function showClue(index) {
+            document.getElementById('clue-welcome-view').classList.add('hidden');
+            const activeView = document.getElementById('clue-active-view');
+            activeView.classList.remove('hidden');
+            document.getElementById('clue-tag').innerText = `Câu hỏi số ${gameData[index].id}`;
+            document.getElementById('clue-text').innerText = gameData[index].clue;
+            document.querySelectorAll('.word-row').forEach(row => row.classList.remove('active'));
+            const currentRow = document.getElementById(`row-${index}`);
+            if (currentRow) currentRow.classList.add('active');
+        }
+
+        function checkCurrentRow() {
+            if (activeRowIdx === -1 || solvedRows.has(activeRowIdx) || failedRows.has(activeRowIdx)) return;
+            const r = activeRowIdx;
+            const rowData = gameData[r];
+            const isCorrect = userAnswers[r].join('') === rowData.answer;
+
+            if (isCorrect) {
+                playCorrectSound();
+                showToast('Chính xác! ✨', 'success');
+                solvedRows.add(r);
+                rowData.answer.split('').forEach((char, c) => {
+                    const input = document.querySelector(`input[data-row="${r}"][data-char="${c}"]`);
+                    input.classList.add('correct');
+                    input.disabled = true;
+                    const special = rowData.specials.find(s => s.idx === c);
+                    if (special) {
+                        input.classList.add('special-found');
+                        collectedLetters.push(special.char);
+                        setTimeout(playCollectSound, 300);
+                    }
+                });
+                updateCipherBank();
+            } else {
+                playWrongSound();
+                showToast('Sai rồi! ❌', 'error');
+                failedRows.add(r);
+                rowData.answer.split('').forEach((char, c) => {
+                    const input = document.querySelector(`input[data-row="${r}"][data-char="${c}"]`);
+                    input.classList.add('wrong');
+                    input.disabled = true;
+                });
+            }
+            checkPhaseTransition();
+        }
+
+        function updateCipherBank() {
+            for (let i = 0; i < 10; i++) {
+                const slot = document.getElementById(`cipher-${i}`);
+                if(slot) { slot.innerText = '?'; slot.classList.remove('filled'); }
+            }
+            collectedLetters.forEach((char, index) => {
+                const slot = document.getElementById(`cipher-${index}`);
+                if (slot) { slot.innerText = char; slot.classList.add('filled'); }
+            });
+        }
+
+        function checkPhaseTransition() {
+            if (solvedRows.size + failedRows.size === gameData.length) {
+                document.getElementById('special-frame').classList.add('ready-to-unlock');
+                document.getElementById('unlock-btn').classList.remove('hidden');
+                if (solvedRows.size === gameData.length) playWinSound();
+            }
+        }
+
+        function showFinalChallenge() {
+            const tileBank = document.getElementById('tile-bank');
+            const dropZones = document.querySelectorAll('.drop-zone');
+            tileBank.innerHTML = '';
+            
+            dropZones.forEach(zone => {
+                zone.innerText = '';
+                zone.classList.remove('filled');
+            });
+
+            // Available letters in original collection order
+            collectedLetters.forEach((char, idx) => {
+                const tile = document.createElement('div');
+                tile.className = 'tile';
+                tile.innerText = char;
+                tile.draggable = true;
+                tile.id = `tile-${idx}`;
+                tile.dataset.char = char;
+                tile.addEventListener('dragstart', (e) => { e.dataTransfer.setData('tile-id', tile.id); tile.classList.add('dragging'); });
+                tile.addEventListener('dragend', () => { tile.classList.remove('dragging'); });
+                tileBank.appendChild(tile);
+            });
+
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
+                zone.addEventListener('dragleave', () => { zone.classList.remove('over'); });
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('over');
+                    const tileId = e.dataTransfer.getData('tile-id');
+                    const tile = document.getElementById(tileId);
+                    if (tile && !zone.innerText) {
+                        zone.innerText = tile.dataset.char;
+                        zone.classList.add('filled');
+                        tile.classList.add('used');
+                    }
+                });
+                zone.addEventListener('click', () => {
+                    if (zone.innerText) {
+                        const char = zone.innerText;
+                        const usedTiles = Array.from(document.querySelectorAll('.tile.used'));
+                        const matchingTile = usedTiles.find(t => t.dataset.char === char);
+                        if (matchingTile) { matchingTile.classList.remove('used'); zone.innerText = ''; zone.classList.remove('filled'); }
+                    }
+                });
+            });
+            document.getElementById('final-modal').classList.remove('hidden');
+        }
+
+        function validateFinalKeyword() {
+            let userKeyword = "";
+            document.querySelectorAll('#final-drop-container .drop-zone').forEach(zone => { userKeyword += zone.innerText || "_"; });
+            if (userKeyword === targetKeyword) { playWinSound(); document.getElementById('win-modal').classList.remove('hidden'); }
+            else { playWrongSound(); const error = document.getElementById('final-error'); error.classList.remove('hidden'); setTimeout(() => error.classList.add('hidden'), 2000); }
+        }
+
+        function focusRow(index) { activeRowIdx = index; const input = document.querySelector(`input[data-row="${index}"][data-char="0"]`); if (input && !input.disabled) input.focus(); }
+        function toggleHelp() { document.getElementById('help-modal').classList.toggle('hidden'); }
+        function confirmReset() { if(confirm("Bạn có muốn chơi lại từ đầu không?")) resetGame(); }
+
+        function resetGame() {
+            resetState();
+            document.getElementById('clue-welcome-view').classList.remove('hidden');
+            document.getElementById('clue-active-view').classList.add('hidden');
+            document.getElementById('unlock-btn').classList.add('hidden');
+            document.getElementById('special-frame').classList.remove('ready-to-unlock');
+            ['final-modal', 'win-modal', 'help-modal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            updateCipherBank();
+            initGame();
+        }
+
+        window.onload = () => { resetState(); initGame(); };
+    </script>
+</body>
+</html>
